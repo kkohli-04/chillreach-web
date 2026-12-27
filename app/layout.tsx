@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 import { Header } from "@/components/Header";
 
 export const metadata: Metadata = {
   title: { default: "ChillReach: jobs open to freshers in India", template: "%s | ChillReach" },
-  description: "Find jobs and internships that say freshers can apply, and write to startups that just raised money.",
+  description: "Find jobs that say freshers can apply, clean up job sheets from WhatsApp, and write to startups that just raised money.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

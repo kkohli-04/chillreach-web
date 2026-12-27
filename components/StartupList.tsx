@@ -22,14 +22,14 @@ export function StartupList({ startups }: { startups: Startup[] }) {
     <section aria-label="Funded startups">
       <div className="filters">
         <label className="grow">
-          <span>Startup, field or city</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="AI, robots, Bengaluru" />
+          <span>Search</span>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Startup, field or city" />
         </label>
         <label className="tick boxed">
-          <input type="checkbox" checked={early} onChange={(e) => setEarly(e.target.checked)} /> Early stage only (Seed to Series A)
+          <input type="checkbox" checked={early} onChange={(e) => setEarly(e.target.checked)} /> Early stage only
         </label>
       </div>
-      <p className="count" aria-live="polite">Showing {shown.length} of {startups.length}</p>
+      <p className="count" aria-live="polite">{shown.length} {shown.length === 1 ? "startup" : "startups"}</p>
 
       {shown.length === 0 ? (
         <div className="empty">
@@ -40,14 +40,13 @@ export function StartupList({ startups }: { startups: Startup[] }) {
         <ul className="rows">
           {shown.map((s) => (
             <li key={s.name} className="row">
-              <div className="main">
+              <div>
                 <h2>{s.name}</h2>
                 <p>{s.about}{s.city && `, ${s.city}`}</p>
-              </div>
-              <div className="round">
-                <strong>{s.amount}</strong>
-                <p>{s.stage ? `${s.stage}, ` : ""}led by {s.investor}</p>
-                <p><a href={s.source} target="_blank" rel="noopener noreferrer">{s.announced}, source</a></p>
+                <p>
+                  <strong>{s.amount}</strong>{s.stage && ` ${s.stage}`}, led by {s.investor}.{" "}
+                  <a href={s.source} target="_blank" rel="noopener noreferrer">{s.announced}, source</a>
+                </p>
               </div>
               <div className="actions">
                 <button className="button" onClick={() => setOpen(s)} aria-label={`Write an email to ${s.name}`}>Write email</button>

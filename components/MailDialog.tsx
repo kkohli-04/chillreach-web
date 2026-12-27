@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { EMPTY_SENDER, gmailLink, hasBlanks, isEmail, mailtoLink, searchLink, writeMail, type Sender, type Startup } from "@/lib/mail";
+import { EMPTY_SENDER, gmailLink, hasBlanks, isEmail, mailtoLink, searchLink, writeMail, writeNote, type Sender, type Startup } from "@/lib/mail";
 import { useStored } from "@/lib/useStored";
 
 type Props = { startup: Startup; mailedOn?: string; onClose: () => void; onMailed: () => void };
@@ -11,7 +11,7 @@ export function MailDialog({ startup, mailedOn, onClose, onMailed }: Props) {
   const [to, setTo] = useState("");
   const [edited, setEdited] = useState<{ subject: string; body: string } | null>(null);
   const [problem, setProblem] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
 
   useEffect(() => {
     const dialog = ref.current;
@@ -42,10 +42,13 @@ export function MailDialog({ startup, mailedOn, onClose, onMailed }: Props) {
     window.location.href = mailtoLink(to, mail.subject, mail.body);
     onMailed();
   };
-  const copy = async () => {
+  const copy = async (what: "email" | "note") => {
+    const text = what === "email" ? `${mail.subject}\n\n${mail.body}` : writeNote(startup, me);
+    if (hasBlanks(text)) return setProblem("Fill in your name, college and role first.");
     try {
-      await navigator.clipboard.writeText(`${mail.subject}\n\n${mail.body}`);
-      setCopied(true);
+      await navigator.clipboard.writeText(text);
+      setProblem("");
+      setCopied(what);
     } catch {
       setProblem("Your browser blocked copying. Select the text and copy it yourself.");
     }
@@ -75,8 +78,8 @@ export function MailDialog({ startup, mailedOn, onClose, onMailed }: Props) {
               <input type="email" value={to} onChange={(e) => { setTo(e.target.value); setProblem(""); }} />
             </label>
             <p className="hint">
-              Find it: <a href={searchLink(`${startup.name} startup careers contact email`)} target="_blank" rel="noopener noreferrer">careers page</a> or{" "}
-              <a href={searchLink(`${startup.name} founder LinkedIn India`)} target="_blank" rel="noopener noreferrer">founder on LinkedIn</a>
+              Look for a careers or contact address on <a href={searchLink(`${startup.name} startup careers contact email`)} target="_blank" rel="noopener noreferrer">their site</a>.
+              No address? Copy the LinkedIn note below and send it to a <a href={searchLink(`${startup.name} founder CEO CTO LinkedIn India`)} target="_blank" rel="noopener noreferrer">founder</a>.
             </p>
             <label><span>Subject</span><input value={mail.subject} onChange={(e) => setEdited({ ...mail, subject: e.target.value })} /></label>
             <label><span>Message</span><textarea rows={13} value={mail.body} onChange={(e) => setEdited({ ...mail, body: e.target.value })} /></label>
@@ -88,7 +91,8 @@ export function MailDialog({ startup, mailedOn, onClose, onMailed }: Props) {
           <p role="alert" className="problem">{problem}</p>
           <button className="button" onClick={openGmail}>Open in Gmail</button>
           <button className="button quiet" onClick={openMailApp}>Open in mail app</button>
-          <button className="button quiet" onClick={copy}>{copied ? "Copied" : "Copy email"}</button>
+          <button className="button quiet" onClick={() => copy("email")}>{copied === "email" ? "Copied" : "Copy email"}</button>
+          <button className="button quiet" onClick={() => copy("note")}>{copied === "note" ? "Copied" : "Copy LinkedIn note"}</button>
         </div>
       </div>
     </dialog>

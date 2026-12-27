@@ -23,14 +23,16 @@ const GREENHOUSE: Record<string, string> = {
   inmobi: "InMobi", glance: "Glance", sigmoid: "Sigmoid", zscaler: "Zscaler", hackerrank: "HackerRank", druva: "Druva",
   highradius: "HighRadius", truecaller: "Truecaller", tide: "Tide", observeai: "Observe.AI", okta: "Okta",
   sumologic: "Sumo Logic", twilio: "Twilio", agoda: "Agoda", gitlab: "GitLab", turing: "Turing",
+  pubmatic: "PubMatic", payoneer: "Payoneer", celonis: "Celonis", zenoti: "Zenoti", zoominfo: "ZoomInfo", netskope: "Netskope",
+  imc: "IMC", worldquant: "WorldQuant", towerresearchcapital: "Tower Research",
 };
 const LEVER: Record<string, string> = {
   paytm: "Paytm", fampay: "FamPay", hevodata: "Hevo Data", zeta: "Zeta", drivetrain: "Drivetrain", cred: "CRED",
-  meesho: "Meesho", mindtickle: "Mindtickle", nium: "Nium", netomi: "Netomi", saviynt: "Saviynt", pocketfm: "Pocket FM",
+  meesho: "Meesho", mindtickle: "Mindtickle", nium: "Nium", netomi: "Netomi", saviynt: "Saviynt", pocketfm: "Pocket FM", gohighlevel: "HighLevel", veeva: "Veeva",
 };
 const ASHBY: Record<string, string> = {
   sarvam: "Sarvam AI", atlan: "Atlan", bureau: "Bureau", spotdraft: "SpotDraft", signoz: "SigNoz", lyzr: "Lyzr",
-  headout: "Headout", ema: "Ema", plane: "Plane", smallest: "Smallest AI",
+  headout: "Headout", ema: "Ema", plane: "Plane", smallest: "Smallest AI", bolna: "Bolna", cognition: "Cognition",
 };
 const SMARTRECRUITERS: Record<string, string> = {
   Swiggy: "Swiggy", Freshworks: "Freshworks", BoschGroup: "Bosch", Endava: "Endava", Continental: "Continental",
@@ -44,7 +46,7 @@ type Raw = {
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { accept: "application/json" } });
-  if (!res.ok) throw new Error(`${res.status} from ${url}`);
+  if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
   return res.json() as Promise<T>;
 }
 
@@ -97,7 +99,32 @@ async function smartRecruiters(board: string, company: string): Promise<Raw[]> {
   }));
 }
 
-function toJob(raw: Raw, oldest: string): Job | null {
+const ADZUNA_SEARCHES = ["fresher", "internship", "graduate trainee", "entry level"];
+const SPAM = /\bearn\b|work from home|no investment|part[- ]time job/i;
+
+export type AdzunaJob = {
+  title: string; description?: string; created: string; redirect_url: string;
+  company?: { display_name?: string }; location?: { display_name?: string };
+};
+
+export const fromAdzuna = (jobs: AdzunaJob[]): Raw[] =>
+  jobs.filter((j) => j.company?.display_name && !SPAM.test(j.title)).map((j) => ({
+    title: plainText(j.title), company: j.company!.display_name!, location: j.location?.display_name ?? "", inIndia: true,
+    text: plainText(j.description ?? ""), posted: day(j.created), url: j.redirect_url, source: "Adzuna",
+  }));
+
+/** Adzuna collects ads from many job sites and offers an official API. Used only when its two keys are set. */
+function adzuna(): Promise<Raw[]>[] {
+  const id = process.env.ADZUNA_APP_ID, key = process.env.ADZUNA_APP_KEY;
+  if (!id || !key) return [];
+  return ADZUNA_SEARCHES.map(async (what) => {
+    const params = new URLSearchParams({ app_id: id, app_key: key, what, results_per_page: "50", max_days_old: "30", sort_by: "date" });
+    const { results } = await getJson<{ results: AdzunaJob[] }>(`https://api.adzuna.com/v1/api/jobs/in/search/1?${params}`);
+    return fromAdzuna(results);
+  });
+}
+
+export function toJob(raw: Raw, oldest: string): Job | null {
   if (!raw.inIndia && !isInIndia(raw.location)) return null;
   if (!raw.posted || raw.posted < oldest) return null;
   const proof = fresherProof(raw.title, raw.text, raw.entryLevel);
@@ -124,6 +151,7 @@ export async function getJobs(): Promise<JobsResult> {
     Object.entries(boards).map(([board, company]) => fn(board, company));
   const results = await Promise.allSettled([
     ...read(GREENHOUSE, greenhouse), ...read(LEVER, lever), ...read(ASHBY, ashby), ...read(SMARTRECRUITERS, smartRecruiters),
+    ...adzuna(),
   ]);
   const oldest = day(Date.now() - MAX_AGE_DAYS * 86_400_000);
   const jobs = results

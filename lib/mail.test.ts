@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY_SENDER, gmailLink, hasBlanks, isEmail, mailtoLink, writeMail } from "./mail";
+import { EMPTY_SENDER, gmailLink, hasBlanks, isEmail, mailtoLink, writeMail, writeNote } from "./mail";
 
 const startup = { name: "Connect & Heal", about: "", city: "", amount: "$50 Mn", stage: "", investor: "Novo Holdings", announced: "", sortDate: "", source: "" };
 
@@ -8,6 +8,8 @@ test("marks blanks until the student fills them in", () => {
   assert.ok(hasBlanks(writeMail(startup, EMPTY_SENDER).body));
   const full = writeMail(startup, { name: "Asha", college: "Thapar", role: "product intern", proof: "Built an app", link: "" });
   assert.ok(!hasBlanks(full.subject + full.body));
+  const note = writeNote(startup, { name: "Asha Rao", college: "Thapar University", role: "product intern", proof: "", link: "" });
+  assert.ok(!hasBlanks(note) && note.length <= 200, `${note.length} characters`);
   assert.match(full.body, /\$50 Mn round led by Novo Holdings/);
 });
 

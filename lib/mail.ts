@@ -24,6 +24,10 @@ export function writeMail(s: Startup, me: Sender) {
   return { subject, body };
 }
 
+/** A short LinkedIn message for a founder, since most founders don't publish an email address. */
+export const writeNote = (s: Startup, me: Sender) =>
+  `Hi, congrats on the ${s.amount}${s.stage && ` ${s.stage}`} round. I'm ${or(me.name, "your name")} from ${or(me.college, "your college")}. I'd love to join ${s.name} as a ${or(me.role, "role you want")}. May I share my work?`;
+
 export const hasBlanks = (text: string) => /\[[^\]]+\]/.test(text);
 export const isEmail = (text: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(text.trim());
 

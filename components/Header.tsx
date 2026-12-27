@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/", label: "Fresher jobs" },
-  { href: "/startups", label: "Funded startups" },
+  { href: "/", label: "Jobs" },
+  { href: "/sheets", label: "Job sheets" },
+  { href: "/startups", label: "Startups" },
 ];
 
 export function Header() {

@@ -31,6 +31,8 @@ const CITIES: [RegExp, string][] = [
   [/faridabad/i, "Faridabad"],
 ];
 
+export const isTooSenior = (title: string) => TOO_SENIOR.test(title.replace(/_/g, " "));
+
 export const isInIndia = (location: string) => INDIA.test(location);
 
 export const cityOf = (location: string) => CITIES.find(([re]) => re.test(location))?.[1] ?? "India";
